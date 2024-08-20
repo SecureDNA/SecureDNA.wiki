@@ -1,0 +1,310 @@
+# Supported distributions
+
+SecureDNA provides its software in several different ways:
+
+-   As an Ubuntu PPA compiled for:
+    -   `amd64` (for Ubuntu 22.04 and later) and
+    -   `arm64` (for Debian Bookworm and later)
+-   As a Red Hat RPM, compiled for:
+    -   `amd64` (for CentOS Stream release 9 and later)
+-   As docker/podman `amd64` images, in two flavors:
+    -   minimal-size (containing just `synthclient`), or
+    -   also including certificate-management tools (especially useful
+        for provisioning multiple benchtop synthesizers via scripting)
+
+Thus, you may run `synthclient` either
+
+-   as a standalone binary, or
+-   inside a docker/podman container.
+
+Please note:
+
+-   Before running `synthclient`, you must obtain authorization
+    certificates from [SecureDNA](https://securedna.org/start):
+    -   The simplest method, suitable for centralized providers or (when
+        necessary) biosafety officers, is to use our web-based form at
+        <https://securedna.org/cert-request/>.
+    -   However, benchtop synthesis vendors should have one token per
+        machine, and it's simplest to automate that using simple
+        scripting and the certificate-manipulation binaries. These
+        available either:
+        -   from the PPA, as shown in the section *Installing the PPA*,
+            or
+        -   from the RPM, as shown in the section *Installing the RPM*,
+            or
+        -   via the docker/podman `synthclient-tools` container image,
+            as shown in the section *Installing the container image*.
+-   Follow the instructions in *Obtaining certificates*.
+-   Once you have obtained certificates, you may run the `synthclient`
+    binary as detailed in the section *Running synthclient*.
+
+# Installing the PPA
+
+These instructions are for Debian distributions, such as Ubuntu.
+
+To run `synthclient` or the certificate-handling tools directly on your
+machine, without a container, you should download the PPA:
+
+``` bash
+$ curl -sSL https://securedna.github.io/ppa/deb/securedna-keyring.gpg | \
+  sudo tee /usr/share/keyrings/securedna-keyring.gpg > /dev/null
+$ echo "deb [signed-by=/usr/share/keyrings/securedna-keyring.gpg] \
+  https://securedna.github.io/ppa/deb ./" | \
+  sudo tee /etc/apt/sources.list.d/securedna.list > /dev/null
+$ sudo apt update
+$ sudo apt install synthclient
+```
+
+This will install the `synthclient` binary, as well as several ancillary
+binaries whose names all start with `sdna` and are used to handle
+certificate provisioning.
+
+# Installing the RPM
+
+These instructions are for Red Hat distributions, such as CentOS.
+
+To run `synthclient` or the certificate-handling tools directly on your
+machine, without a container, you should download the RPM:
+
+``` bash
+$ sudo rpmkeys --import https://securedna.github.io/ppa/rpm/securedna-keyring.asc
+$ sudo yum install -y \
+  https://securedna.github.io/ppa/rpm/synthclient-latest.x86_64.rpm
+```
+
+# Installing the container image
+
+These instructions are suitable when the host software is neither
+Debian- nor Red Hat-derived, or is some unusual CPu architecture, or the
+host OS is too old to run the `synthclient` binary directly.
+
+Two container images are available:
+
+-   a minimal-size image containing just `synthclient`:
+    -   `docker pull ghcr.io/securedna/synthclient`
+-   an image containing both `synthclient` and the tools required to
+    request a certificate and generate authorization tokens:
+    -   `docker pull ghcr.io/securedna/synthclient-tools`
+
+# Where to run `synthclient`
+
+`synthclient` may be run in several places:
+
+-   For centralized synthesis providers, `synthclient` may be run either
+    on-premises or in the cloud. More than one copy may be run for
+    load-sharing, failover redundancy, or because the provider is
+    geographically distributed.
+-   Benchtop manufacturers should run one `synthclient` per
+    installation, which may depend on the deployed architecture:
+    -   For benchtop synthesizers which have a centralized "smart"
+        controller on the customer premises, but synthesizers/printers
+        with little or no intelligence or UI, `synthclient` should
+        probably run on the "smart" controller.
+    -   If the benchtop *does* have more intelligence than a basic
+        microcontroller, `synthclient` should run inside the benchtop if
+        possible. (Even a Raspberry Pi 4B is plenty fast.)
+    -   For benchtops which are standalone devices without a
+        per-customer on-site controller, `synthclient` should run inside
+        the benchtop itself.
+    -   For benchtops which are entirely controlled via some connection
+        from the cloud, `synthclient` should run in the cloud as part of
+        that controller.
+
+# Running `synthclient`
+
+You may run `synthclient` as either a standalone binary or as a
+docker/podman container image. In both cases, note that `synthclient` is
+designed to run as a persistent server. `synthclient` finds appropriate
+SecureDNA backend servers on startup, and this process may take a few
+seconds; connecting to its API during that interval will simply wait,
+rather than being rejected. After startup, connections are accepted
+instantly. If running standalone, you may find that `systemd` is useful
+for starting the binary, or restarting it after upgrading; similar
+services exist for docker/podman.
+
+`synthclient` communicates with SecureDNA's servers using TLS (https),
+but accepts local connections to its API on port 80 (http). If you
+intend to use `synthclient` in an environment where machines not on
+`localhost` may communicate with its API, we suggest proxying the
+connection through a TLS-capable web proxy such as `apache` or `nginx`,
+using your TLS certificates in your own certificate hierarchy, to
+protect communications across your local network. SecureDNA can provide
+example configurations if requested.
+
+## Running as a standalone binary
+
+To start `synthclient` by hand, using the binary from the PPA:
+
+``` bash
+$ sudo synthclient \
+  --token-file token.st \
+  --keypair-file token.priv \
+  --keypair-passphrase-file token.passphrase &
+```
+
+Note that the `token.passphrase` file should contain *passphrase B.*
+(The contents of the file may end in a newline, because all *leading*
+and *trailing* whitespace \[spaces, tabs, or newlines\] will be removed
+from the passphrase before use.) If the tokens you produce are being
+provisioned into individual benchtops at customer premises, it is
+especially important that (a) they all use different passphrases, and
+(b) none of these passphrases match *passphrase A.* This is because,
+without taking special precautions, a machine under customer control is
+subject to a variety of attacks which may be able to read its local
+filesystem.
+
+Note also that the example above assumes you are running `synthclient`
+as root, which is necessary if you intend to serve traffic on the
+default port (80), because binding that port requires elevated
+privileges. If you don't need to use port 80 (e.g., `synthclient` is
+having its connections proxied via an https server on port 443, or your
+internal software can be configured to use an unprivileged port), you
+can also start `synthclient` using whatever other port you desire, such
+as:
+
+``` bash
+$ synthclient --port 8080 ...
+```
+
+## Running as a container image
+
+You can always get the latest image via
+`docker pull ghcr.io/securedna/synthclient`.
+
+You must put the token you have generated from the cert provided by
+SecureDNA somewhere the image can find it. For the example below, we
+assume you have put it in `/usr/share/securedna-certificates/`, but the
+particular directory is your choice.
+
+To start `synthclient`:
+
+``` bash
+$ docker run --name synthclient \
+  --env SECUREDNA_SYNTHCLIENT_TOKEN_FILE="/certs/token.st" \
+  --env SECUREDNA_SYNTHCLIENT_KEYPAIR_FILE="/certs/token.priv" \
+  --env SECUREDNA_SYNTHCLIENT_KEYPAIR_PASSPHRASE_FILE="/certs/token.passphrase" \
+  --volume /usr/share/securedna-certificates:/certs/:z \
+  --detach \
+  -p 80:80 \
+  ghcr.io/securedna/synthclient \
+  ./synthclient
+```
+
+Be careful about punctuation in the `--volume` parameter; in particular,
+ensure that you are using `/certs/` (an absolute path) and not `certs/`;
+the latter is a relative path and is likely not the location you expect.
+
+Note that this example assumes you are running the container as root. If
+you are not, then you either need to `sudo` inside the container to run
+`synthclient` as root, or use `systemd` or some similar tool to start as
+root, or you should use an unprivileged port, e.g., `--port 8080`.
+
+# Connecting to `synthclient`
+
+Once you have `synthclient` running locally, you can talk to it by
+submitting requests to the API (see the [[Synthclient API]])
+or using the [web visualizer](https://pages.securedna.org/web-interface/).
+
+## Automated use
+
+The primary mode of operation for `synthclient` is automated use: Some
+portion of your order-processing workflow should make calls on the
+endpoint described in the [[Synthclient API]],
+sending it FASTA files to screen, and returning the results to your
+workflow. If your workflow sees `synthesis_permission: "denied"`, then
+your customer has asked you to synthesize a hazard for which an
+appropriate exemption list token has not been provided. Additional
+fields in the response detail what sorts of hazards were found, and
+where in the order they occurred.
+
+## Using the visualizer
+
+As a lower-volume alternative, designed for human use, `synthclient`
+includes a built-in web UI endpoint, which takes the normal output from
+`synthclient` and renders it into a human-readable visualization of
+where hazards were found in the submitted order. This is called the
+*demo page,* and can be pointed at any `synthclient` instance. Note that
+this demo page is simply a connector between your local `synthclient`
+and a human-comprehensible visualization of its results: Even though
+your browser initially fetches this page from SecureDNA, the page itself
+is only rendering results from the URL you provide, and is not sending
+data anywhere else.
+
+To use the demo page, enter the URL of your `synthclient`, e.g.
+[`http://localhost:1234`](http://localhost:1234). You should see the
+"client" and "database" fields at the top of the page take on the values
+reported by your `synthclient` instance. Now you can submit FASTA
+strings and see a visualization of hazard hits when the result is
+denied. The total light gray strip represents the submitted record; the
+colored strips represent regions recognized as matching the organisms
+listed at the bottom. You can hover the mouse over an organism name or
+accession number to highlight its hit regions. You can also click an
+organism name to copy its hit regions as a FASTA file.
+
+# Rate limits
+
+`synthclient` sends your synthesizer token along with each screening
+request, and this token authorizes up to a certain number of nucleotides
+per day to be screened. You pick what that limit is using the
+`--rate-limit` command-line parameter above. *However*:
+
+-   If you generate a token with an absurdly high limit for your
+    business, SecureDNA may deny and/or revoke the token on first use,
+    regardless of the actual number of nucleotides requested.
+-   If you generate a very low limit, you are likely to exceed it
+    accidentally. However, you can fix this yourself, by generating a
+    new token with a more appropriate limit.
+-   SecureDNA does not necessarily cap the number of nucleotides
+    screened exactly by the limit you specify; the limit is more
+    properly a hint to abuse-detection automation. In particular,
+    sometimes an order will be flagged as containing a hazard, and the
+    customer may have to resubmit the order to the provider either with
+    an appropriate exemption list, or without the hazard. (For example,
+    in some cases, an accidental single hit in a large oligo library can
+    simply be dropped with no effect on the overall lab procedure.) When
+    this happens, the customer may immediately resubmit a fixed order to
+    the provider, and occasional screening rejections of this sort
+    typically should not be taken into account as far as potential abuse
+    goes. This means that you need not necessarily overestimate your
+    total rate just to handle the occasional screening rejection;
+    SecureDNA will apply appropriate adjustments based on the incoming
+    requests.
+
+In the unlikely event that SecureDNA detects what appears to be
+deliberate abuse, such as an attempt to execute a denial-of-service
+attack or compromise the database, SecureDNA may take one or all of the
+following actions, at its discretion:
+
+-   SecureDNA may return a "too many requests" sort of error. The rate
+    limit is computed as a window over all requests in the last 24
+    hours, so exceeding the rate limit may require that you wait until
+    the oldest request in that window has aged out.
+-   SecureDNA may revoke the synthesizer token corresponding to this
+    order, either temporarily or permanently. While this token is
+    revoked, all attempts to screen using it will be rejected
+    immediately.
+-   In the event that the token is revoked for obvious abuse, and a new
+    token is generated from the same certificate and (for benchtops) for
+    the same machine serial number, SecureDNA will likely treat the new
+    token as a fresh start. *However*, if the new token is also abused,
+    SecureDNA may conclude that your token-issuance infrastructure is
+    itself compromised, and may revoke your certificate. This will deny
+    you the ability to use *any* tokens created from that certificate.
+    If this occurs, you will have to contact SecureDNA to obtain a new
+    certificate after determining how your certificate private key and
+    passphrase were misused.
+
+This quickstart does not detail the procedure, but advanced providers
+may obtain and provision their own intermediate certificates (one level
+up from leaf certificates), thus enabling themselves to have several
+different trees of certificates. This can enable large providers to
+handle situations such as:
+
+-   A bug in one particular product or company department accidentally
+    tries to screen billions of nucleotides forever
+-   One particular model of benchtop is compromised and is drafted into
+    a botnet which constantly tries to screen fraudulent orders
+
+In these cases, having subtrees means that when SecureDNA revokes the
+cert of one set of malfunctioning tokens, the rest of them still
+function, limiting the effects and allowing easier recovery.
