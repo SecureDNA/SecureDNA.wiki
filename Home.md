@@ -24,9 +24,3 @@ researcher), or those who authorize their use (such as biosecurity
 officers), please see the [[exemption certification system|Exemptions]],
 which allows automatic preauthorization to cut paperwork
 and enables benchtop synthesizers to be safely used for such orders.
-
-# Screenshots
-
-These [[screenshots|All-flow-screenshots]] demonstrate typical interactions for:
-* researchers/customers who are [[requesting an exemption token to allow synthesis|Researcher-flow-screenshots]]
-* biosafety officers who [[approving an exemption request|BSO-flow-screenshots]].

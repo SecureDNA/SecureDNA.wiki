@@ -15,3 +15,9 @@ To get started, follow one of the guides below.
 * For **everyone**: [[Exemption system overview]] describes the basic concept and essential terminology
 * For **researchers**: [[Requesting exemptions]] describes how to request a token from a biosafety officer
 * For **biosafety officers**: [[Approving exemption requests]] describes how tokens may be granted
+
+# Screenshots
+
+These [[screenshots|All-flow-screenshots]] demonstrate typical interactions for:
+* researchers/customers who are [[requesting an exemption token to allow synthesis|Researcher-flow-screenshots]]
+* biosafety officers who [[approving an exemption request|BSO-flow-screenshots]].
