@@ -132,13 +132,14 @@ for starting the binary, or restarting it after upgrading; similar
 services exist for docker/podman.
 
 `synthclient` communicates with SecureDNA's servers using TLS (https),
-but accepts local connections to its API on port 80 (http). If you
+but it accepts connections to its API using http or https. If you
 intend to use `synthclient` in an environment where machines not on
-`localhost` may communicate with its API, we suggest proxying the
-connection through a TLS-capable web proxy such as `apache` or `nginx`,
-using your TLS certificates in your own certificate hierarchy, to
-protect communications across your local network. SecureDNA can provide
-example configurations if requested.
+`localhost` may communicate with its API, we suggest setting up an
+encrypted connection using TLS certificates in your own certificate
+hierarchy.  You can terminate the TLS connection either in
+<code>synthclient</code> directly, or by proxying the
+connection through a TLS-capable web proxy such as `apache` or `nginx`.
+SecureDNA can provide example configurations if requested.
 
 ## Running as a standalone binary
 
