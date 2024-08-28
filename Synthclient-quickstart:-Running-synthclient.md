@@ -7,6 +7,7 @@ SecureDNA provides its software in several different ways:
     -   `arm64` (for Debian Bookworm and later)
 -   As a Red Hat RPM, compiled for:
     -   `amd64` (for CentOS Stream release 9 and later)
+	-   `arm64` (for CentOS Stream release 9 and later)
 -   As docker/podman `amd64` images, in two flavors:
     -   minimal-size (containing just `synthclient`), or
     -   also including certificate-management tools (especially useful
@@ -68,8 +69,16 @@ machine, without a container, you should download the RPM:
 
 ``` bash
 $ sudo rpmkeys --import https://securedna.github.io/ppa/rpm/securedna-keyring.asc
-$ sudo yum install -y \
+```
+Then, depending on your architecture, one of
+```bash
+sudo yum install -y \
   https://securedna.github.io/ppa/rpm/synthclient-latest.x86_64.rpm
+```
+or
+```bash
+sudo yum install -y \
+  https://securedna.github.io/ppa/rpm/synthclient-latest.aarch64.rpm
 ```
 
 # Installing the container image
