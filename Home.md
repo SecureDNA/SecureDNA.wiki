@@ -24,3 +24,10 @@ researcher), or those who authorize their use (such as biosecurity
 officers), please see the [[exemption certification system|Exemptions]],
 which allows automatic preauthorization to cut paperwork
 and enables benchtop synthesizers to be safely used for such orders.
+
+# Release notes
+
+Updates to `synthclient` and the backend database are independent of each other.
+You can find a brief summary of user-visible changes to either at
+* [[Client release notes]]
+* [[Database release notes]]
