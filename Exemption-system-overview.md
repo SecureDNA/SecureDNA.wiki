@@ -53,7 +53,7 @@ only a particular gene of an organism, but not all pathogenic genes, or
 a customer may order a handful of oligos which are a part of some
 hazardous organism, without necessarily granting permission to order the
 whole thing. On the flip side, a customer whose lab works with entire
-organisms, and whose BSO knows they can be trusted to do so safely, can
+organisms, and whose BSA knows they can be trusted to do so safely, can
 easily obtain blanket authority to order any pieces of it they wish.
 
 # Who are the parties involved?
@@ -63,18 +63,18 @@ The exemption system is primarily designed to be used by:
 -   Principal investigators ("PIs") and other researchers ("customers")
     who order DNA sequences or cell cultures, and/or their graduate
     students and technicians
--   Biological safety officers ("BSOs")
+-   Biological safety authorities ("BSAs")
 -   Centralized DNA providers and cell culture collections
 -   Benchtop DNA synthesizers
 
 In general, the assumption is that a PI or their lab members will be
 *customers* of a centralized provider, or *users* of a
-benchtop-synthesis system, while a BSO is the *administrator* entrusted
+benchtop-synthesis system, while a BSA is the *administrator* entrusted
 to determine whether the lab is capable of safely handling the
 biological products involved and has a legitimate research interest in
 obtaining them.
 
-In current practice, a BSO will typically evaluate a research proposal
+In current practice, a BSA will typically evaluate a research proposal
 (in hardcopy or as a PDF), possibly as part of a committee, and will
 then sign off on it or otherwise create some document indicating their
 concurrence with the proposal. Their correspondence serves as potential
@@ -82,60 +82,60 @@ authorization if a provider asks a customer for additional documentation
 about an order.
 
 The exemption system uses this existing structure, but replaces the
-BSO's free-form correspondence about a research agenda with a precise,
+BSA's free-form correspondence about a research agenda with a precise,
 machine-readable representation which can be evaluated by computers
 directly, without involving humans in further decisonmaking. The
-BSO must do this work *only once* for any given researcher and
+BSA must do this work *only once* for any given researcher and
 collection of organisms. Their authorization may then be presented to
-any number of providers or benchtops without further involving the BSO.
+any number of providers or benchtops without further involving the BSA.
 
 # Authorizing an order
 
 An *exemption token* specifies that a particular customer has been
-authorized by a particular BSO to order a particular set of SoCs or
+authorized by a particular BSA to order a particular set of SoCs or
 organisms. Once granted, it may be used with any participating
 provider or benchtop.
 
 Exemption tokens have a lifecycle. The simplest scenario is:
 
--   A customer *requests* the issuance of a token from a BSO; this
+-   A customer *requests* the issuance of a token from a BSA; this
     request includes precise descriptions of particular SoCs or
     organisms.
--   The BSO evaluates the customer's request in light of their research
+-   The BSA evaluates the customer's request in light of their research
     agenda and lab capabilities.
--   If approved, the BSO returns a *token* to the customer, which the
+-   If approved, the BSA returns a *token* to the customer, which the
     customer saves.
 -   Whenever the customer submits an order to an provider, or asks a
     benchtop synthesizer to produce a sequence, they also include the
-	BSO-provided token along with the order.
+	BSA-provided token along with the order.
 -   The provider or benchtop verifies both the authenticity of the
     token, and whether the token is relevant to the submitted order.
 	This verification is computational and requires no human input;
 	the result determines whether or not to proceed with synthesis.
 
 This is not the only possible scenario. For example, the principal
-investigator of a lab can obtain a type of token from a BSO which
+investigator of a lab can obtain a type of token from a BSA which
 allows them to authorize their own lab members to make a *subset* of
 what the PI is authorized to make, hence transforming the PI into a
-sort of limited-authority BSO. When used in this way, a PI will
+sort of limited-authority BSA. When used in this way, a PI will
 request a token with a fairly long lifetime (likely between one and
 three years) which authorizes all organisms in the lab they they
 foresee making in the near future. The PI may then individually
 authorize various lab members for some or all of these organisms,
 handing each one a token with a much shorter lifetime (a few months)
 which each lab members can use to make orders of providers to support
-their work. This minimizes the paperwork between the PI and the BSO,
-and also means that a BSO need not know about the comings and goings of
+their work. This minimizes the paperwork between the PI and the BSA,
+and also means that a BSA need not know about the comings and goings of
 individual students in a shared lab space, or which member is actually
-working on what.  The BSO merely needs to authorize the lab itself,
+working on what.  The BSA merely needs to authorize the lab itself,
 yet every order is placed by a *specific* person, without shared
 credentials or other poor security practices.
 
 # Hierarchical delegation of authority
 
-A BSO's authority to issue tokens itself stems from a permission granted
-to the BSO. This permission is delegated from some other body, such as
-the BSO's university or company; in turn, the university or corporate
+A BSA's authority to issue tokens itself stems from a permission granted
+to the BSA. This permission is delegated from some other body, such as
+the BSA's university or company; in turn, the university or corporate
 entity is itself authorized by, for example, some regional authority
 such as a governmental biosecurity or funding agency.
 
@@ -143,10 +143,10 @@ Delegating authority in this way has a number of advantages:
 
 First and foremost, it means that when someone is deciding whether to
 grant a permission, they are likely to *personally know* who they are
-authorizing. Specifically, a BSO in a university almost certainly knows
+authorizing. Specifically, a BSA in a university almost certainly knows
 each faculty member or research group which is applying for an
 exemption. This simplifies otherwise insecure and inconvenient methods
-of *identifying the person making the request*: A BSO can always call
+of *identifying the person making the request*: A BSA can always call
 someone up on the phone, or visit their office, if they have any doubt
 that a request is authentic, or if they need additional details to
 decide whether to grant a token or to ask for changes instead.
@@ -170,7 +170,7 @@ similarly.
 
 A token which authorizes an order is ultimately authenticated by
 checking cryptographic signatures at every level---all the way back from
-that token, through the BSO, through the body which authorized that BSO,
+that token, through the BSA, through the body which authorized that BSA,
 and ultimately to the root of the chain. This series of checks thus
 forms a chain of authority. At every point in the chain, a parent can
 only create a child if a private key, known to the owner of the parent,
@@ -187,7 +187,7 @@ somehow stolen.
 
 Tokens expire. Typically, a token belonging to a principal
 investigator might expire three years from issuance, while those
-belonging to their graduate student might expire in three months. BSO
+belonging to their graduate student might expire in three months. BSA
 tokens might expire yearly. Tokens can be renewed, but reasonable
 expiration periods help to keep old tokens from being valid after
 their owners might have switched jobs. The software which grants
@@ -208,7 +208,7 @@ hierarchy in order to boostrap adoption. However, it is expected that
 at some point additional roots may be created which are owned by, for
 example, screening consortia, or national governments; these entities
 will then authorize their own regional or institutional entities, who
-themselves determine which BSOs will be able to issue tokens.
+themselves determine which BSAs will be able to issue tokens.
 
 # Privacy
 
@@ -241,10 +241,10 @@ about which other sequences potentially *might* be ordered by the
 customer in the future.
 
 Customers who mistrust their providers can specify, when requesting a
-token from a BSO, that it be *subsettable.* Subsetting a token allows
-the BSO to authorize subsets of the original request, in a way which
+token from a BSA, that it be *subsettable.* Subsetting a token allows
+the BSA to authorize subsets of the original request, in a way which
 allows customers to supply individual subsets without having to go back
-to the BSO to get a different token. Thus, a customer can ask for a
+to the BSA to get a different token. Thus, a customer can ask for a
 large set of permissions, but only supply the *relevant* permissions to
 each provider for each individual order.
 
@@ -253,20 +253,20 @@ each provider for each individual order.
 A customer presenting a token to the screening system along with their
 order is necessarily leaking some information to SecureDNA. By default,
 exemption tokens identify the customer themselves, because the customer
-has signed them. However, if the BSO agrees (and if the entire chain
-which authorizes the BSO *also* agrees that this BSO should have this
-ability), the customer may request that the token issued by the BSO is
+has signed them. However, if the BSA agrees (and if the entire chain
+which authorizes the BSA *also* agrees that this BSA should have this
+ability), the customer may request that the token issued by the BSA is
 *blinded.* This blinding omits information about *who this token belongs
 to,* hence meaning that this information is not leaked to SecureDNA's
 servers.
 
-Note, however, that the issuing BSO *is* identified. Providers
-therefore have the ability to ask the BSO who the actual customer
+Note, however, that the issuing BSA *is* identified. Providers
+therefore have the ability to ask the BSA who the actual customer
 was. This might happen if, for example, a customer submits a blinded
 exemption and a requested sequence the provider finds alarming enough
 that it notifies law enforcement. Thus, blinded exemptions protect the
 customer's privacy *against SecureDNA,* but not against their provider
-or their BSO.
+or their BSA.
 
 # Technical details
 

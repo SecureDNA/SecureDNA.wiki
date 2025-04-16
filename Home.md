@@ -21,7 +21,7 @@ loop.
 
 For those synthesizing sequences of concern (such as virology
 researcher), or those who authorize their use (such as biosecurity
-officers), please see the [[exemption certification system|Exemptions]],
+authorities), please see the [[exemption certification system|Exemptions]],
 which allows automatic preauthorization to cut paperwork
 and enables benchtop synthesizers to be safely used for such orders.
 

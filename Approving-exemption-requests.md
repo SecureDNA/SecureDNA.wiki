@@ -1,4 +1,4 @@
-This page describes how **biosafety officers** approve [[exemptions]] requests.
+This page describes how **biosafety authorities** approve [[exemptions]] requests.
 
 ## Processing an ETR
 

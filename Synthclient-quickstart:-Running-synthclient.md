@@ -23,7 +23,7 @@ Please note:
 -   Before running `synthclient`, you must obtain authorization
     certificates from [SecureDNA](https://securedna.org/start):
     -   The simplest method, suitable for centralized providers or (when
-        necessary) biosafety officers, is to use our web-based form at
+        necessary) biosafety authorities, is to use our web-based form at
         <https://securedna.org/cert-request/>.
     -   However, benchtop synthesis vendors should have one token per
         machine, and it's simplest to automate that using simple

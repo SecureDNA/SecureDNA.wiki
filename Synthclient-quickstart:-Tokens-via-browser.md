@@ -72,7 +72,7 @@ tokens.* How many you make depends on how your business is structured.
     printer. (As mentioned above, if your printers are dumb peripherals,
     then make one per controller, or one per customer site, or (if
     cloud-based) one per customer account, etc.)
--   If you are a biosafety officer in charge of *approving synthesis
+-   If you are a biosafety authority in charge of *approving synthesis
     exemptions*, you may need a synthesizer token to approve certain
     exemption requests.
 
@@ -104,7 +104,7 @@ For benchtop synthesizers:
 -   *Rate limit* is the maximum number of nucleotides per day that your
     synthesizer can produce.
 
-For biosafety officers:
+For biosafety authorities:
 
 -   *Rate limit* is the maximum number of nucleotides per day that you
     expect to screen across all exemption requests you handle.
