@@ -252,6 +252,10 @@ $ sudo synthclient \
   --tls-private-key /path/to/your/tls-private-key.pem &
 ```
 
+If you enable TLS, http connections to synthclient will be
+automatically redirected to https.  If for some reason you
+need to run https on a nonstandard port, use `--tls-port`.
+
 By default, `synthclient` allows every IP address to connect to its
 API port, constrained only by the behavior of the firewall on the
 local machine. However, you may instruct `synthclient` to restrict
@@ -276,16 +280,23 @@ SecureDNA somewhere the image can find it. For the example below, we
 assume you have put it in `/usr/share/securedna-certificates/`, but the
 particular directory is your choice.
 
+You do not need to run `synthclient` as root unless you'd like it to bind to ports
+below 1024, and inside a container, there is no reason to do so. Therefore, the
+examples below run `synthclient` as the user who is running the container, whom
+we presume is not root.
+
 To start `synthclient`:
 
 ``` bash
 $ docker run --name synthclient \
+  --env SECUREDNA_PORT=8080 \
   --env SECUREDNA_SYNTHCLIENT_TOKEN_FILE="/certs/token.st" \
   --env SECUREDNA_SYNTHCLIENT_KEYPAIR_FILE="/certs/token.priv" \
   --env SECUREDNA_SYNTHCLIENT_KEYPAIR_PASSPHRASE_FILE="/certs/token.passphrase" \
   --volume /usr/share/securedna-certificates:/certs/:z \
+  --user $(id -u):$(id -g) \
   --detach \
-  -p 80:80 \
+  -p 80:8080 \
   ghcr.io/securedna/synthclient \
   ./synthclient
 ```
@@ -293,30 +304,35 @@ $ docker run --name synthclient \
 Be careful about punctuation in the `--volume` parameter; in particular,
 ensure that you are using `/certs/` (an absolute path) and not `certs/`.
 The latter is a relative path and is likely not the location you expect.
-
-Note that this example assumes you are running the container as root. If
-you are not, then you either need to `sudo` inside the container to run
-`synthclient` as root, or use `systemd` or some similar tool to start as
-root, or you should use an unprivileged port, e.g., `--port 8080`.
+Also, note that the `PORT` environment variable does *not* have
+`SYNTHCLIENT` in its name.
 
 To use your TLS certificate with `synthclient`, use this configuration:
 ```bash
 $ docker run --name synthclient \
+  --env SECUREDNA_PORT=8080 \
+  --env SECUREDNA_TLS_PORT=8443 \
+  --env SECUREDNA_TLS_CERTIFICATE="/certs/tls-cert.pem" \
+  --env SECUREDNA_TLS_PRIVATE_KEY="/certs/tls-private-key.pem" \
   --env SECUREDNA_SYNTHCLIENT_TOKEN_FILE="/certs/token.st" \
   --env SECUREDNA_SYNTHCLIENT_KEYPAIR_FILE="/certs/token.priv" \
   --env SECUREDNA_SYNTHCLIENT_KEYPAIR_PASSPHRASE_FILE="/certs/token.passphrase" \
-  --env SECUREDNA_TLS_CERTIFICATE="/certs/tls-cert.pem" \
-  --env SECUREDNA_TLS_PRIVATE_KEY="/certs/tls-private-key.pem" \
   --volume /usr/share/securedna-certificates:/certs/:z \
+  --user $(id -u):$(id -g) \
   --detach \
-  -p 443:443 \
+  -p 80:8080 \
+  -p 443:8443 \
   ghcr.io/securedna/synthclient \
   ./synthclient
 ```
-[Note that in addition to adding the two `--env` lines for your TLS
-certificate, the port binding was changed from `80:80` to `443:443`.
-Note also that the `TLS` lines above do *not* have `SYNTHCLIENT` in
-their names.]
+Note that in addition to adding the two `--env` lines for your TLS
+certificate, additional port binding were added for `443:8443`.
+If you never want to serve http at all, simply delete both lines
+mentioning `8080`; but leaving them there is harmless and can
+improve ease of use, because if you have enabled TLS, http
+connections will be automatically redirected to https.  Finally,
+note that the `TLS` and/or `PORT` environment variables above
+do *not* have `SYNTHCLIENT` in their names.
 
 If you wish to restrict which machines may connect to your
 `synthclient` container, you should either configure docker's
