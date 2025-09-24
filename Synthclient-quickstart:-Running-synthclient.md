@@ -338,6 +338,26 @@ If you wish to restrict which machines may connect to your
 `synthclient` container, you should either configure docker's
 networking (see docker's documentation), or use your firewall.
 
+## Storing keys
+
+`synthclient` reads its private key and passphrase from a pathname,
+but some users may prefer not to store their contents in any
+filesystem, even an encrypted one. Because `synthclient` does not seek
+its input, it can also read these from a named pipe. For example, if
+you run `mkfifo pipe.priv`, and assuming for simplicity that the
+passphrase is in an environment variable called `k`, you could then
+supply the passphrase via (in `bash`):
+```bash
+while : ; do echo "$k" > pipe.priv; done
+```
+running in some other process, which will supply the
+passphrase to `synthclient` on every startup. Note that this is just
+an example; using a real key manager would involve other details
+specific to the particular installation.
+
+Note also that, under Linux, the CLI tools can also write such
+things directly to pipes, so they never need hit a real filesystem.
+
 # Connecting to `synthclient`
 
 Once you have `synthclient` running locally, you can talk to it by

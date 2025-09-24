@@ -4,6 +4,7 @@ To screen with SecureDNA's tools, you must at least:
   * [[via a web browser|Synthclient quickstart: Tokens via browser]] (easiest, and suitable for simple installations)
   * [[via a set of command-line tools|Synthclient quickstart: Tokens via CLI]] (best for deployments for multiple sites, such as benchtop synthesizers)
 * [[Install and run synthclient|Synthclient quickstart: Running synthclient]]
+* [[Troubleshooting|Synthclient quickstart: Troubleshooting]]
 
 Synthclient provides two primary ways of getting results:
 

@@ -2,6 +2,17 @@
 
 Notable client-facing changes are documented here.
 
+<!-- ## [Unreleased] -->
+
+## [1.1.0] - 2025-06-xx
+
+- Improved performance using streaming network requests.
+- Add the option to configure synthclient to send emails about certain events, for auditing purposes.
+- Support [[verifiable screening]].
+- Improved logging:
+  - Set default verbosity to `info`. Supplying an env var of `RUST_LOG=error` reverts to the original verbosity.
+  - Enable color when logging to a terminal.
+
 ## [1.0.10] - 2024-08-28
 
 - Added builds for `arm64` `rpm` packages. Now builds all combinations of `deb`/`rpm` and `amd64`/`arm64`.

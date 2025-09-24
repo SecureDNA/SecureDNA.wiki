@@ -157,6 +157,30 @@ interface ApiRequest {
    * about including sensitive information (such as customer names).
    */
   provider_reference?: string | null,
+
+  /**
+   * An optional list of exemption tokens that may be used to exempt this
+   * request from hazards denials.
+   *
+   * See the wiki page "Exemption system overview" for more information.
+   *
+   * Within each object, `et` is a PEM-encoded string, `requestor_otp` is an
+   * OTP that unlocks one of the requestor auth devices registered to the
+   * exemption token, and (optionally) `issuer_otp` is an OTP that unlocks one
+   * of the issuer auth devices registered to the exemption token (if any).
+   */
+  ets?: Array<{ et: string; requestor_otp: string; issuer_otp: string }>, 
+
+  /**
+   * Enables "verifiable screening". Defaults to false. If true, the response
+   * contains a `verifiable` field, containing an exact JSON string of the
+   * response, together with a signature that can be used to verify that
+   * screening really was performed by the specified version of SecureDNA and
+   * the result was not tampered with.
+   *
+   * See the wiki page on "Verifiable screening" for more information.
+   */
+  verifiable_screening?: true | false, 
 }
 ```
 
@@ -316,6 +340,11 @@ export interface ApiResponse {
      * is `"denied"` due to an error.
      */
     errors?: ErrorOrWarning[];
+    /**
+     * Contains results from verifiable screening, if it was requested.
+     * See the wiki page on "Verifiable screening" for more information.
+     */
+    verifiable?: VerifiableResponse;
 }
 
 /** Screening hits, grouped by which record they occurred in. */
@@ -398,6 +427,52 @@ export type ErrorOrWarning = {
      * input FASTA that caused this error or warning.
      */
     line_number_range?: [number, number] | null;
+}
+
+export type VerifiableResponse = {
+    /**
+     * The version string of synthclient processing this order. This is the
+     * same string as returned by `GET /version`, containing a version number
+     * and a commit hash, like "1.2.3-a4b5c6d" or "1.2.3-dev-a4b5c6d".
+     */
+    synthclient_version: string;
+    /**
+     * The precise JSON string that was returned as a response from screening,
+     * minus the "verified" field.
+     */
+    response_json: string;
+    /**
+     * The result of signing `response_json` with a keypair.
+     */
+    signature: string;
+    /**
+     * The public key of the keypair `signature` was created with.
+     */
+    public_key: string;
+    /**
+     * The signature history URL, for certificate transparency.
+     * This URL can be used to trace the key used for verification back to SecureDNA.
+     */
+    history: string;
+    /**
+     * The SHA3-256 hash over the concatenation of:
+     *
+     * - `synthclient_version`
+     * - `result_json`
+     * - `signature`
+     * - `public_key`
+     * - `history`
+     * - and a lowercase hexadecimal SHA3-256 digest of the exact FASTA order.
+     *
+     * A party that knows the FASTA order for this request can independently compute
+     * this string, hash it, and verify that the result is the same. They can then
+     * check the `public_key` (by visiting `history`) and the `signature` (against
+     * `public_key`).
+     *
+     * There are CLI and web-based "verifier" tools that can automate this process.
+     * See the wiki page on "Verifiable screening" for more information.
+     */
+    sha3_256: string;
 }
 ```
 
