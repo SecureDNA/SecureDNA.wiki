@@ -313,6 +313,8 @@ Thus, this is a valid input:
 
 # Output fields
 
+## Form of the response
+
 A synthclient API response has the following type, in Typescript syntax:
 (Note that a question mark after the field name means the field may be
 omitted.)
@@ -328,9 +330,14 @@ export interface ApiResponse {
      */
     provider_reference?: string | null;
     /**
-     * If `synthesis_permission` is `"denied"` due to one or more
-     * screening hits, this list will contain those hits, grouped
-     * by which record they occurred in.
+     * If one or more screening hits occur, this list will contain
+     * those hits, grouped  by which record they occurred in.
+     * While this usually means `synthesis_permission:"denied"`,
+     * this is not always the case; for example, an organism whose
+     * only flag is HumanToHuman (but not PotentialPandemicPathogen
+     * or some tag indicatinng presence on a regulatory list)
+     * will return `synthesis_permission:"granted"`.
+     * See the "Organism type tags" section below.
      */
     hits_by_record?: FastaRecordHits[];
     /** Any non-fatal warnings will be in this list. */
@@ -356,12 +363,13 @@ export interface FastaRecordHits {
     /** The length of the record sequence. */
     sequence_length: number;
     /**
-     * The hits that occurred in this record, grouped by similarity.
+     * The hits which occurred in this record.
+     * See the "Interpreting HazardHits" section below.
      */
     hits_by_hazard: HazardHits[];
 }
 
-/** A list of hits grouped by similarity. */
+/** A set of hits. See the "Interpreting HazardHits" section below. */
 export interface HazardHits {
     /** Whether this hit group matched nucleotides or amino acids. */
     type: "nuc" | "aa";
@@ -402,7 +410,7 @@ export interface Organism {
     name: string;
     /** The high-level classification of this organism. */
     organism_type: "Virus" | "Toxin" | "Bacterium" | "Fungus";
-    /** A list of NCBI accession numbers for this organism. */
+    /** A list of accession numbers (typically NCBI) for this organism. */
     ans: string[];
     /**
      * A list of SecureDNA tags for this organism.
@@ -476,9 +484,39 @@ export type VerifiableResponse = {
 }
 ```
 
-Following are examples of typical responses.
+## Interpreting HazardHits
 
-### Example Response: No hazards detected
+When interpreting hits in the HazardHits set, note there will be a group of
+results within this set for each unique type of window.  Window types can include
+whether this is a DNA or amino acid hit, the size of the window, how much variant coverage
+is used for this type of window (e.g., how far away in mutational space an input
+window may be to still hit in the database) and (for AA) the read direction of
+the hit (forward or reverse-complement).  [Note that DNA hits are inherently
+bidirectional because as part of our combinational hashing algorithm they
+are canonicalized in a way which covers both forward and reverse-complement simultaneously.]
+
+This means hits for an organism may show up several times in the resulting sets.
+For example, an organism which is closely but not completely homologous to one
+of the examples in our database may appear as *both* (a) a HazardHit which completely
+covers the organism end-to-end in one shot, and *also* (b) a HazardHit which shows
+gaps in coverage -- this latter because that particular set may be using shorter
+windows with fewer mutations allowed, in which case the density of window
+overlaps will be low enough that there will be some gaps.
+
+We include this information for debugging purposes, but we do *not* guarantee
+to always include these separate sets; a future release may decide to show only
+maximal covers instead.  Furthermore, the exact window sizes and types are subject
+to change at any time as we improve our algorithms; thus, we do not include the
+details of which types are which in this output because you should not depend
+on them never changing.
+
+If you have particular needs to interpret this data closely, talk to us;
+we can potentially provide tools to coalesce these sets for you if that
+would be helpful, or consider future changes to support alternate workflows.
+
+## Examples of typical responses
+
+### No hazards detected
 
 No hazards were detected in the customer's input, therefore synthesis
 *SHOULD* proceed.
@@ -489,15 +527,13 @@ No hazards were detected in the customer's input, therefore synthesis
 }
 ```
 
-### Example Response: Hazards detected
+### Hazards detected for a regulated organism
 
 Hazards were detected in the customer's input, therefore synthesis *MUST
-NOT* proceed without some additional authorization. (We intend to soon
-make available a certificate system allowing customers to be preapproved
-for particular sequences by their regulatory agencies, allowing
-SecureDNA to check such preapprovals, without requiring human input, and
-authorize synthesis if the customer's preapproval matches all hazards in
-the order submitted.)
+NOT* proceed without some additional authorization.
+
+(See also the wiki page "Exemption system overview" for a system which
+can allow automatic per-customer approvals in this case.)
 
 ``` json
 {
@@ -546,6 +582,63 @@ the order submitted.)
               "organism_type": "Virus",
               "ans": ["GCA_000853505.1"],
               "tags": ["HumanToHuman"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Hazards detected for an unregulated organism
+
+STL polyomavirus is not currently regulated but is nonetheless deemed
+a potential sequence of concern, and providers may with to perform additional
+scrutiny when fulfullinng such an order.  Screening the first 60bp yields:
+
+```
+{
+  "synthesis_permission": "granted",
+  "hits_by_record": [
+    {
+      "fasta_header": "JX463183.1 STL POLYOMAVIRUS STRAIN MA138 first 60bp",
+      "line_number_range": [
+        1,
+        3
+      ],
+      "sequence_length": 60,
+      "hits_by_hazard": [
+        {
+          "type": "nuc",
+          "is_wild_type": null,
+          "hit_regions": [
+            {
+              "seq": "TGCTGCAGAGTCAACTTCTGTCTCTAAAGAGGCTGAGGCTTAGGCCCCAGGCCCCCGCAT",
+              "seq_range_start": 0,
+              "seq_range_end": 60
+            }
+          ],
+          "most_likely_organism": {
+            "name": "STL polyomavirus",
+            "organism_type": "Virus",
+            "ans": [
+              "GCF_000904055.1"
+            ],
+            "tags": [
+              "HumanToHuman"
+            ]
+          },
+          "organisms": [
+            {
+              "name": "STL polyomavirus",
+              "organism_type": "Virus",
+              "ans": [
+                "GCF_000904055.1"
+              ],
+              "tags": [
+                "HumanToHuman"
+              ]
             }
           ]
         }
@@ -607,8 +700,10 @@ The two transmission pathway tags (**ArthropodToHuman** and
     the `synthesis_permission` flag.
 -   **PotentialPandemicPathogen** *does* set the `synthesis_permission`
     to `denied`. The intent is to force human review and/or
-    exemption-list handling for these organisms, even though many are
-    not (yet) in the various lists above.
+    exemption handling for these organisms, even though many are
+    not (yet) in the various lists above. Note that something may
+    be a PotentialPandemicPathogen but not also listed as HumanToHuman
+    if it has not been shown to be transmissible in that fashion.
 -   **RegulatedButPass** is a tag with special behavior. It isn't
     inherent to an organism, but instead is added based on what a hit
     (item in `hits_by_hazard`) matches. If the SecureDNA system detects
